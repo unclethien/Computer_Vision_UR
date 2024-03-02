@@ -13,8 +13,9 @@ base_model = InceptionV3(weights='imagenet')
 # We'll extract features at the final pool layer.
 model = Model(inputs=base_model.input, outputs=base_model.get_layer('avg_pool').output)
 
-# Initialize list to store feature vectors
-features = []
+# Initialize lists to store filenames and feature vectors
+filenames = []
+feature_list = []
 
 # Loop through image files in the glioma folder
 for file in os.listdir(data_folder):
@@ -34,7 +35,25 @@ for file in os.listdir(data_folder):
         # Get feature vector 
         feature_vector = model.predict(x)
         
-        # Append to list 
-        features.append((file, feature_vector))
+        # Remove extra dimension
+        feature_vector = np.squeeze(feature_vector)
+        
+        # Append filename to filenames list
+        filenames.append(file)
+        
+        # Append feature vector to feature_list
+        feature_list.append(feature_vector)
 
+# Convert feature_list to a numpy array
+features = np.array(feature_list)
+
+# Create labels
+labels = np.full(features.shape[0], 'glioma')
+
+# Save filenames and features as .npy files
+np.save('filenames.npy', filenames)
+np.save('features.npy', features)
+np.save('labels.npy', labels)
+
+print(filenames[:5])  # Print filenames of first five images.
 print(features[:5])  # Print features of first five images.
