@@ -17,7 +17,7 @@ labels = np.concatenate((labels1, labels2), axis=0)
 features_train, features_test, labels_train, labels_test = train_test_split(features, labels, test_size=0.2, random_state=42)
 
 # Create a new logistic regression model
-model = LogisticRegression()
+model = LogisticRegression(max_iter=1500)
 
 # Train the model on your training data
 model.fit(features_train, labels_train)
