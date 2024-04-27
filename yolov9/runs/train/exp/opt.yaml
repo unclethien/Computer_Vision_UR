@@ -1,6 +1,6 @@
-weights: /content/weights/yolov9-c.pt
-cfg: models/detect/yolov9-c.yaml
-data: /content/yolov9/tumor-otak-11/data.yaml
+weights: c:\Users\Administrator\Documents\GitHub\Computer_Vision_UR/weights/gelan-c.pt
+cfg: models/detect/gelan-c.yaml
+data: c:\Users\Administrator\Documents\GitHub\Computer_Vision_UR\yolov9\tumor-otak-11/data.yaml
 hyp:
   lr0: 0.01
   lrf: 0.01
@@ -31,8 +31,8 @@ hyp:
   mosaic: 1.0
   mixup: 0.15
   copy_paste: 0.3
-epochs: 10
-batch_size: 8
+epochs: 25
+batch_size: 16
 imgsz: 640
 rect: false
 resume: false
@@ -50,7 +50,7 @@ single_cls: false
 optimizer: SGD
 sync_bn: false
 workers: 8
-project: runs/train
+project: runs\train
 name: exp
 exist_ok: false
 quad: false
@@ -70,4 +70,4 @@ entity: null
 upload_dataset: false
 bbox_interval: -1
 artifact_alias: latest
-save_dir: runs/train/exp
+save_dir: runs\train\exp
