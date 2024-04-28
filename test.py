@@ -4,9 +4,9 @@ import os
 HOME = os.getcwd()
 print(HOME)
 from yolov9.models.common import DetectMultiBackend
-from utils.general import non_max_suppression, scale_boxes
-from utils.torch_utils import select_device, smart_inference_mode
-from utils.augmentations import letterbox
+from yolov9.utils.general import non_max_suppression, scale_boxes
+from yolov9.utils.torch_utils import select_device, smart_inference_mode
+from yolov9.utils.augmentations import letterbox
 import PIL.Image
 
 @smart_inference_mode()
