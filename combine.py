@@ -75,7 +75,7 @@ def predict(image_path, weights='best.pt', imgsz=640, conf_thres=0.1, iou_thres=
     return img0[:, :, ::-1]
 
 class YOLOv9Detector:
-    def __init__(self, weights_path='yolov9\runs\train\exp4\weights\best.pt', config_path='yolov3.cfg', class_names_path='coco.names'):
+    def __init__(self, weights_path='yolov3.weight', config_path='yolov3.cfg', class_names_path='coco.names'):
         # Load YOLOv3 model and class names
         self.net = cv2.dnn.readNet(weights_path, config_path)
         with open(class_names_path, 'r') as f:
