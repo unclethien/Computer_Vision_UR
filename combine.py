@@ -11,15 +11,17 @@ import cv2
 
 
 import torch
+import cv2
 import numpy as np
-from models.common import DetectMultiBackend
-from utils.general import non_max_suppression, scale_boxes
-from utils.torch_utils import select_device, smart_inference_mode
-from utils.augmentations import letterbox
+from yolov9.models.common import DetectMultiBackend
+from yolov9.utils.general import non_max_suppression, scale_boxes
+from yolov9.utils.torch_utils import select_device, smart_inference_mode
+from yolov9.utils.augmentations import letterbox
 import PIL.Image
+import supervision as sv
 
-class YOLOv9Detector:
-    def predict(image_path, weights='yolov9\runs\train\exp4\weights\best.pt', imgsz=640, conf_thres=0.1, iou_thres=0.45, device='0', data='yolov9\tumor-otak-11\data.yaml'):
+@smart_inference_mode()
+def predict(image_path, weights='yolov9\runs\train\exp4\weights\best.pt', imgsz=640, conf_thres=0.1, iou_thres=0.45, device='0', data='yolov9\tumor-otak-11\data.yaml'):
     # Initialize
     device = select_device(device)
     model = DetectMultiBackend(weights, device=device, fp16=False, data=data)
@@ -71,6 +73,8 @@ class YOLOv9Detector:
                 img0 = label_annotator.annotate(img0, detections, labels)
 
     return img0[:, :, ::-1]
+
+
 
 class TumorClassifier:
     def __init__(self, model_weights_path='imagenet', max_iter=1500):
