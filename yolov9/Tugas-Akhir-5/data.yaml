@@ -1,0 +1,15 @@
+names:
+- Glioma
+- Meningioma
+- No-Tumor
+- Pituitary
+nc: 4
+roboflow:
+  license: CC BY 4.0
+  project: tugas-akhir-08utx
+  url: https://universe.roboflow.com/agus-s7djn/tugas-akhir-08utx/dataset/5
+  version: 5
+  workspace: agus-s7djn
+test: ../test/images
+train: Tugas-Akhir-5/train/images
+val: Tugas-Akhir-5/valid/images
