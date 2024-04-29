@@ -34,7 +34,7 @@ class YOLOv9Detector:
         cv2.imwrite(path, img)
         print(f"Saved {filename} to {output_dir}")
 
-    def detect_tumor_regions(image_path, weights='yolov9/runs/train/exp4/weights/best.pt', imgsz=640, conf_thres=0.1, iou_thres=0.45, device='0', data='yolov9/tumor-otak-11/data.yaml'):
+    def predict(image_path, weights='yolov9/runs/train/exp4/weights/best.pt', imgsz=640, conf_thres=0.1, iou_thres=0.45, device='0', data='yolov9/tumor-otak-11/data.yaml'):
         device = select_device(device)
         model = DetectMultiBackend(weights, device=device, data=data)
         model.eval()  # Set model to evaluation mode
@@ -187,7 +187,7 @@ def main():
             if filename.endswith('.jpg'):
                 file_path = os.path.join(folder, filename)
                 image = Image.open(file_path).convert('RGB')
-                tumor_regions = yolo_detector.detect_tumor_regions(file_path)
+                tumor_regions = yolo_detector.predict(file_path)
                 tumor_images.extend(tumor_regions)
 
     # Extract features from YOLOv9 output images
