@@ -2,50 +2,100 @@ import torch
 import numpy as np
 import cv2
 from PIL import Image
+import PIL.Image
 from yolov9.models.common import DetectMultiBackend
-from yolov9.utils.general import non_max_suppression, scale_boxes
+from yolov9.utils.dataloaders import IMG_FORMATS, VID_FORMATS, LoadImages, LoadScreenshots, LoadStreams, letterbox
+from yolov9.utils.general import (LOGGER, Profile, check_file, check_img_size, check_imshow, check_requirements, colorstr, cv2,
+                           increment_path, non_max_suppression, print_args, scale_boxes, strip_optimizer, xyxy2xywh)
 from yolov9.utils.torch_utils import select_device, smart_inference_mode
 from yolov9.utils.augmentations import letterbox
 import supervision as sv
 
-class YOLOv9Detector:
-    def __init__(self, weights='yolov9-c.pt', device='0', data='data/coco.yaml', imgsz=640):
-        self.device = select_device(device)
-        self.imgsz = imgsz
-        self.model = DetectMultiBackend(weights, device=self.device, fp16=False, data=data)
-        self.stride = self.model.stride
-        self.names = self.model.names
-        self.pt = self.model.pt
-        self.conf_thres = 0.1  # Confidence threshold for detection
-        self.iou_thres = 0.45  # IOU threshold for NMS
+import argparse
+import os
+import platform
+import sys
+from pathlib import Path
+imgsz=(640, 640)
 
-    def detect_tumor_regions(self, image_path):
-        # Load image
-        image = Image.open(image_path)
-        img0 = np.array(image)
-        img = letterbox(img0, self.imgsz, stride=self.stride, auto=True)[0]
-        img = img[:, :, ::-1].transpose(2, 0, 1)  # BGR to RGB
-        img = np.ascontiguousarray(img)
-        img = torch.from_numpy(img).to(self.device).float()
-        img /= 255.0
-        if img.ndimension() == 3:
-            img = img.unsqueeze(0)
 
-        # Inference
-        pred = self.model(img, augment=False, visualize=False)
+@smart_inference_mode()
+def predict(image_path, weights='yolov9/runs/train/exp4/weights/best.pt', imgsz=640, conf_thres=0.1, iou_thres=0.45, device='0',classes = None,agnostic_nms = False, data='yolov9/tumor-otak-11/data.yaml'):
+    # Initialize
+    device = select_device(device)
+    model = DetectMultiBackend(weights, device=device, fp16=False, data=data)
+    stride, names, pt = model.stride, model.names, model.pt
+    
+    half = False
+    colors = [(139,0,139),(255,228,225),(0,100,0),(0,255,255),(0,0,255),(0,255,0),(255,0,0),(255,191,0),
+    (139,139,0),(255,111,131),(147,20,255),(0,127,255),
+    (205,89,105),(255,0,255),(205,82,180),(0,0,139),(144,238,144),(255,191,0)]
 
-        # Apply NMS
-        pred = non_max_suppression(pred[0][0], self.conf_thres, self.iou_thres, classes=None, max_det=1000)
+    imgsz = check_img_size(imgsz, s=stride)
+    imgs = os.listdir(image_path)
 
-        # Process detections
-        tumor_regions = []
-        if pred:
-            det = pred[0]
-            if len(det):
-                det[:, :4] = scale_boxes(img.shape[2:], det[:, :4], img0.shape).round()
-                for *xyxy, conf, cls in reversed(det):
-                    if conf > self.conf_thres:
-                        x1, y1, x2, y2 = [int(x) for x in xyxy]
-                        tumor_regions.append(img0[y1:y2, x1:x2])
+    for file in imgs:
+        img_path = os.path.join(image_path,file)
+        img = cv2.imread(img_path)
 
-        return tumor_regions
+        
+        im = letterbox(img, imgsz, stride=stride, auto=pt)[0]  # padded resize
+        im = im.transpose((2, 0, 1))[::-1]  # HWC to CHW, BGR to RGB
+        im = np.ascontiguousarray(im)  # contiguous
+        im = torch.from_numpy(im).to(device)
+
+        im = im.half() if model.fp16 else im.float()  # uint8 to fp16/32
+        im /= 255  # 0 - 255 to 0.0 - 1.0
+        if len(im.shape) == 3:
+            im = im[None]  # expand for batch dim
+
+
+    # # Init bounding box annotator and label annotator
+    # bounding_box_annotator = sv.BoxAnnotator()
+    # label_annotator = sv.LabelAnnotator(text_position=sv.Position.CENTER)
+
+    # Inference
+    pred = model(im, augment=False, visualize=False)[0]
+
+    # Apply NMS
+    pred = non_max_suppression(pred, conf_thres, iou_thres, classes, agnostic_nms, max_det=1000)
+
+    # Process detections
+    for i, det in enumerate(pred):
+        if len(det):
+            det[:, :4] = scale_boxes(img.shape[2:], det[:, :4], img0.shape).round()
+            for *xyxy, conf, cls in reversed(det):
+                label= f'{names[c]} {conf:.2f}'
+                # Transform detections to supervisions detections
+                tl = round(0.002 * (img.shape[0] + img.shape[1]) / 2) + 1  # line/font thickness
+                color = colors[c]
+                c1, c2 = (int(xyxy[0]), int(xyxy[1])), (int(xyxy[2]), int(xyxy[3]))
+
+                cv2.rectangle(img, c1, c2, color, thickness=tl, lineType=cv2.LINE_AA)
+
+                tf = max(tl - 1, 1)  # font thickness
+                t_size = cv2.getTextSize(label, 0, fontScale=tl / 2, thickness=tf)[0]
+                font_size = 20
+
+                if (c1[1] - t_size[1] - 3) > 0:
+                    c2 = c1[0] + t_size[0], c1[1] - t_size[1] - 3
+                    # c2 = (c1[0] + len(label)), c1[1] - t_size[1] - 10
+
+                    cv2.rectangle(img, (int(c1[0]-tl/2),c1[1]), c2, color, -1, cv2.LINE_AA)  # filled
+                    cv2.putText(img, label, (c1[0], c1[1] - 2), 0, tl / 2, [0, 0, 0], 
+                        thickness=tf, lineType=cv2.LINE_AA)
+                else:
+                    c2 = c1[0] + t_size[0], c1[1] + t_size[1] + 3
+                    # c2 = c1[0] + len(label), c1[1] + t_size[1] + 10
+                    cv2.rectangle(img, (int(c1[0]-tl/2),c1[1]), c2, color, -1, cv2.LINE_AA)  # filled
+                    cv2.putText(img, label, (c1[0], c2[1] - 2), 0, tl / 2, [0, 0, 0], 
+                        thickness=tf, lineType=cv2.LINE_AA)
+    # cv2.imwrite()
+    if not os.path.exists("res"):
+        os.makedirs("res")
+    cv2.imencode(".jpg",img)[1].tofile(os.path.join("res",file)) 
+    print(file)
+
+
+img = predict(image_path='Dataset/Testing/notumor')
+sv.plot_image(img)
