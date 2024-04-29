@@ -7,15 +7,14 @@ from sklearn.metrics import classification_report
 from sklearn.model_selection import train_test_split
 from sklearn.utils import shuffle
 import cv2
+from PIL import Image
 
 
 import torch
 from yolov9.models.common import DetectMultiBackend
 from yolov9.utils.general import non_max_suppression, scale_boxes
-from yolov9.utils.torch_utils import select_device, smart_inference_mode
+from yolov9.utils.torch_utils import select_device
 from yolov9.utils.augmentations import letterbox
-from PIL import Image
-import supervision as sv
 
 class YOLOv9Detector:
     def save_image(img, filename, output_dir='results'):
@@ -35,7 +34,7 @@ class YOLOv9Detector:
         cv2.imwrite(path, img)
         print(f"Saved {filename} to {output_dir}")
 
-    def predict(image_path, weights='yolov9/runs/train/exp4/weights/best.pt', imgsz=640, conf_thres=0.1, iou_thres=0.45, device='0', data='yolov9/tumor-otak-11/data.yaml'):
+    def detect_tumor_regions(image_path, weights='yolov9/runs/train/exp4/weights/best.pt', imgsz=640, conf_thres=0.1, iou_thres=0.45, device='0', data='yolov9/tumor-otak-11/data.yaml'):
         device = select_device(device)
         model = DetectMultiBackend(weights, device=device, data=data)
         model.eval()  # Set model to evaluation mode
@@ -76,7 +75,7 @@ class YOLOv9Detector:
                         cv2.putText(img, label, (c1[0], c1[1] - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, [225, 255, 255], thickness=1, lineType=cv2.LINE_AA)
 
             # Save the modified image
-            save_image(img, file)
+            return save_image(img, file)
 
 # class YOLOv9Detector:
 #     def __init__(self, weights_path='yolov9/runs/train/exp4/weights/best.pt', config_data_path='yolov9/tumor-otak-11/data.yaml', device='0'):
