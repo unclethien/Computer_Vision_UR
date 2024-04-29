@@ -1,0 +1,15 @@
+names:
+- Glioma
+- Meningioma
+- NoTumor
+- Pituitary
+nc: 4
+roboflow:
+  license: CC BY 4.0
+  project: brain-tumor-afjis
+  url: https://universe.roboflow.com/brain-tumor-detection-psszx/brain-tumor-afjis/dataset/1
+  version: 1
+  workspace: brain-tumor-detection-psszx
+test: ../test/images
+train: Brain-Tumor-1/train/images
+val: Brain-Tumor-1/valid/images
