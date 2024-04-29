@@ -1,17 +1,15 @@
 import os
-import cv2
 import numpy as np
 from PIL import Image
-
-# Keras and machine learning imports
 from keras.applications.inception_v3 import InceptionV3, preprocess_input
 from keras.models import Model
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report
 from sklearn.model_selection import train_test_split
 from sklearn.utils import shuffle
+import cv2
 
-# YOLOv9 related imports
+
 import torch
 from yolov9.models.common import DetectMultiBackend
 from yolov9.utils.general import non_max_suppression, scale_boxes
@@ -21,7 +19,7 @@ import supervision as sv
 
 
 class YOLOv9Detector:
-    def __init__(self, weights='yolov9-c.pt', device='0', data='data/coco.yaml', imgsz=640):
+    def __init__(self, weights='yolov9/runs/train/exp4/weights/best.pt', device='0', data='yolov9/tumor-otak-11/data.yaml', imgsz=640):
         self.device = select_device(device)
         self.imgsz = imgsz
         self.model = DetectMultiBackend(weights, device=self.device, fp16=False, data=data)
@@ -61,6 +59,59 @@ class YOLOv9Detector:
                         tumor_regions.append(img0[y1:y2, x1:x2])
 
         return tumor_regions
+
+
+# class YOLOv9Detector:
+#     def __init__(image_path, weights='best.pt', imgsz=640, conf_thres=0.1, iou_thres=0.45, device='0', data='tumor-otak-11\data.yaml'):
+#         # Initialize the device and load model with the specified weights and configuration
+#         device = select_device(device)
+#         model = DetectMultiBackend(weights, device=device, fp16=False, data=data)
+#         stride, names, pt = model.stride, model.names, model.pt
+
+#     def detect_tumor_regions(self, image, conf_thres=0.1):
+#         # Convert image to blob and set input
+#         blob = cv2.dnn.blobFromImage(image, 1/255.0, (416, 416), swapRB=True, crop=False)
+#         self.net.setInput(blob)
+
+#         # Forward pass
+#         outputs = self.net.forward(self.get_output_layers(self.net))
+
+#         # Get bounding boxes, confidences, and class IDs
+#         boxes = []
+#         confidences = []
+#         class_ids = []
+#         for output in outputs:
+#             for detection in output:
+#                 scores = detection[5:]
+#                 class_id = np.argmax(scores)
+#                 confidence = scores[class_id]
+#                 if confidence > conf_thres:
+#                     center_x = int(detection[0] * image.shape[1])
+#                     center_y = int(detection[1] * image.shape[0])
+#                     w = int(detection[2] * image.shape[1])
+#                     h = int(detection[3] * image.shape[0])
+#                     x = int(center_x - w / 2)
+#                     y = int(center_y - h / 2)
+#                     boxes.append([x, y, w, h])
+#                     confidences.append(float(confidence))
+#                     class_ids.append(class_id)
+
+#         # Apply non-maximum suppression to remove overlapping boxes
+#         indices = cv2.dnn.NMSBoxes(boxes, confidences, confidence_threshold, 0.4)
+
+#         # Extract tumor regions
+#         tumor_regions = []
+#         if len(indices) > 0:
+#             for i in indices.flatten():
+#                 x, y, w, h = boxes[i]
+#                 tumor_regions.append(image[y:y+h, x:x+w])
+
+#         return tumor_regions
+
+#     def get_output_layers(self, net):
+#         layer_names = net.getLayerNames()
+#         output_layers = [layer_names[i[0] - 1] for i in net.getUnconnectedOutLayers()]
+#         return output_layers
 
 class TumorClassifier:
     def __init__(self, model_weights_path='imagenet', max_iter=1500):
