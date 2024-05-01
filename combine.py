@@ -76,6 +76,7 @@ class YOLOv9Detector:
 
             # Save the modified image
             save_image(img, file)
+        detect_tumor_regions(image_path)
 
 # class YOLOv9Detector:
 #     def __init__(self, weights_path='yolov9/runs/train/exp4/weights/best.pt', config_data_path='yolov9/tumor-otak-11/data.yaml', device='0'):
